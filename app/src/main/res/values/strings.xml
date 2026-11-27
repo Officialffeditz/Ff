@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Focuss</string>
+    <string name="accessibility_service_label">Focuss App Blocker</string>
+    <string name="accessibility_service_description">Detects when a blocked app is opened during an active or scheduled focus session so Focuss can show your local focus shield. Focuss does not read screen content or personal messages.</string>
+    <string name="sign_in_tagline">Deterministic Android distraction shield and deep-work companion.</string>
+    <string name="sign_in_button">Sign in with Google</string>
+    <string name="nav_dashboard">Focus</string>
+    <string name="nav_apps">Blocklist</string>
+    <string name="nav_insights">Stats</string>
+    <string name="nav_schedules">Schedules</string>
+    <string name="nav_studio">Coach</string>
+    <string name="nav_settings">Setup</string>
+</resources>

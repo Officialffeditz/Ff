@@ -1,0 +1,228 @@
+{
+  "entities": {
+    "BlockedApp": {
+      "title": "BlockedApp",
+      "description": "User-selected distracting Android application configured for deterministic focus blocking.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "packageName": {
+          "type": "string",
+          "description": "Android application package identifier."
+        },
+        "appName": {
+          "type": "string",
+          "description": "Human-readable installed application label."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["GAMES", "SOCIAL", "VIDEO", "NEWS", "PRODUCTIVITY", "OTHER"],
+          "description": "Distraction category classification."
+        },
+        "blocked": {
+          "type": "boolean",
+          "description": "Whether this application is blocked during focus sessions."
+        },
+        "dailyLimitMinutes": {
+          "type": "integer",
+          "description": "Optional daily usage threshold in minutes (0 means no separate limit)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when rule was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when rule was last updated (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["userId", "packageName", "appName", "category", "blocked", "dailyLimitMinutes", "createdAt", "updatedAt"]
+    },
+    "FocusSchedule": {
+      "title": "FocusSchedule",
+      "description": "Recurring time-window focus schedule enforced deterministically on-device.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Schedule title."
+        },
+        "startHour": {
+          "type": "integer",
+          "description": "Start hour in 24-hour clock (0-23)."
+        },
+        "startMinute": {
+          "type": "integer",
+          "description": "Start minute (0-59)."
+        },
+        "endHour": {
+          "type": "integer",
+          "description": "End hour in 24-hour clock (0-23)."
+        },
+        "endMinute": {
+          "type": "integer",
+          "description": "End minute (0-59)."
+        },
+        "daysOfWeek": {
+          "type": "array",
+          "description": "ISO weekday integers (1=Monday .. 7=Sunday)."
+        },
+        "strictMode": {
+          "type": "boolean",
+          "description": "Whether early exit is restricted during this schedule."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether this schedule is active."
+        },
+        "targetCategories": {
+          "type": "array",
+          "description": "Optional list of category keys targeted by this schedule."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when schedule was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when schedule was updated."
+        }
+      },
+      "required": ["userId", "title", "startHour", "startMinute", "endHour", "endMinute", "daysOfWeek", "strictMode", "enabled", "targetCategories", "createdAt", "updatedAt"]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "Focus session history record tracking duration, mode, status, and blocked interventions.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "label": {
+          "type": "string",
+          "description": "Session label or goal."
+        },
+        "plannedMinutes": {
+          "type": "integer",
+          "description": "Planned duration in minutes."
+        },
+        "actualMinutes": {
+          "type": "integer",
+          "description": "Completed duration in minutes."
+        },
+        "strictMode": {
+          "type": "boolean",
+          "description": "Whether strict enforcement mode was active."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "COMPLETED", "CANCELLED"],
+          "description": "Session lifecycle status."
+        },
+        "blockedAppsCount": {
+          "type": "integer",
+          "description": "Number of blocked apps targeted by this session."
+        },
+        "interventionsCount": {
+          "type": "integer",
+          "description": "Number of distraction attempts intercepted locally."
+        },
+        "startedAtMs": {
+          "type": "integer",
+          "description": "Session start epoch timestamp in milliseconds."
+        },
+        "endedAtMs": {
+          "type": "integer",
+          "description": "Session end epoch timestamp in milliseconds (0 while active)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when record was updated."
+        }
+      },
+      "required": ["userId", "label", "plannedMinutes", "actualMinutes", "strictMode", "status", "blockedAppsCount", "interventionsCount", "startedAtMs", "endedAtMs", "createdAt", "updatedAt"]
+    },
+    "FocusPreferences": {
+      "title": "FocusPreferences",
+      "description": "User focus preferences, strict cooldown settings, and daily screen time goal.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "defaultDurationMinutes": {
+          "type": "integer",
+          "description": "Default focus timer duration in minutes."
+        },
+        "defaultStrictMode": {
+          "type": "boolean",
+          "description": "Default strict vs flexible session toggle."
+        },
+        "cooldownSeconds": {
+          "type": "integer",
+          "description": "Deliberate friction countdown seconds before cancelling a strict session."
+        },
+        "dailyScreenGoalMinutes": {
+          "type": "integer",
+          "description": "Daily screen time target in minutes."
+        },
+        "shieldMessage": {
+          "type": "string",
+          "description": "Custom reminder displayed on the native intervention shield."
+        },
+        "voiceBriefingEnabled": {
+          "type": "boolean",
+          "description": "Whether focus voice briefing affordance is enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when preferences were created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when preferences were updated."
+        }
+      },
+      "required": ["userId", "defaultDurationMinutes", "defaultStrictMode", "cooldownSeconds", "dailyScreenGoalMinutes", "shieldMessage", "voiceBriefingEnabled", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/blocked_apps/{appId}": {
+      "schema": { "$ref": "#/entities/BlockedApp" },
+      "description": "User-scoped list of selected apps and blocking configuration."
+    },
+    "/users/{userId}/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/FocusSchedule" },
+      "description": "User-scoped recurring focus schedules."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "User-scoped focus session history records."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/FocusPreferences" },
+      "description": "User-scoped focus settings and shield configuration."
+    }
+  }
+}

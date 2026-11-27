@@ -1,0 +1,181 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['GAMES', 'SOCIAL', 'VIDEO', 'NEWS', 'PRODUCTIVITY', 'OTHER'];
+    }
+
+    function isValidBlockedApp(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 160 &&
+             data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 100 &&
+             data.category is string && isValidCategory(data.category) &&
+             data.blocked is bool &&
+             data.dailyLimitMinutes is int && data.dailyLimitMinutes >= 0 && data.dailyLimitMinutes <= 1440 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFocusSchedule(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.startHour is int && data.startHour >= 0 && data.startHour <= 23 &&
+             data.startMinute is int && data.startMinute >= 0 && data.startMinute <= 59 &&
+             data.endHour is int && data.endHour >= 0 && data.endHour <= 23 &&
+             data.endMinute is int && data.endMinute >= 0 && data.endMinute <= 59 &&
+             data.daysOfWeek is list && data.daysOfWeek.size() >= 1 && data.daysOfWeek.size() <= 7 &&
+             data.daysOfWeek[0] is int &&
+             data.strictMode is bool &&
+             data.enabled is bool &&
+             data.targetCategories is list && data.targetCategories.size() <= 6 &&
+             (data.targetCategories.size() == 0 || data.targetCategories[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFocusSession(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.plannedMinutes is int && data.plannedMinutes >= 1 && data.plannedMinutes <= 720 &&
+             data.actualMinutes is int && data.actualMinutes >= 0 && data.actualMinutes <= 720 &&
+             data.strictMode is bool &&
+             data.status in ['ACTIVE', 'COMPLETED', 'CANCELLED'] &&
+             data.blockedAppsCount is int && data.blockedAppsCount >= 0 && data.blockedAppsCount <= 500 &&
+             data.interventionsCount is int && data.interventionsCount >= 0 && data.interventionsCount <= 10000 &&
+             data.startedAtMs is int && data.startedAtMs > 0 &&
+             data.endedAtMs is int && data.endedAtMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPreferences(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.defaultDurationMinutes is int && data.defaultDurationMinutes >= 5 && data.defaultDurationMinutes <= 240 &&
+             data.defaultStrictMode is bool &&
+             data.cooldownSeconds is int && data.cooldownSeconds >= 5 && data.cooldownSeconds <= 60 &&
+             data.dailyScreenGoalMinutes is int && data.dailyScreenGoalMinutes >= 15 && data.dailyScreenGoalMinutes <= 720 &&
+             data.shieldMessage is string && data.shieldMessage.size() >= 1 && data.shieldMessage.size() <= 200 &&
+             data.voiceBriefingEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/blocked_apps/{appId} {
+      allow get: if isOwner(userId) && isValidId(appId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(appId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'packageName', 'appName', 'category', 'blocked', 'dailyLimitMinutes', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'packageName', 'appName', 'category', 'blocked', 'dailyLimitMinutes', 'createdAt', 'updatedAt']) &&
+                       isValidBlockedApp(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(appId) &&
+                       isValidBlockedApp(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().packageName == existing().packageName &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['appName', 'category', 'blocked', 'dailyLimitMinutes', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(appId);
+    }
+
+    match /users/{userId}/schedules/{scheduleId} {
+      allow get: if isOwner(userId) && isValidId(scheduleId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(scheduleId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'title', 'startHour', 'startMinute', 'endHour', 'endMinute', 'daysOfWeek', 'strictMode', 'enabled', 'targetCategories', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'startHour', 'startMinute', 'endHour', 'endMinute', 'daysOfWeek', 'strictMode', 'enabled', 'targetCategories', 'createdAt', 'updatedAt']) &&
+                       isValidFocusSchedule(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(scheduleId) &&
+                       isValidFocusSchedule(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'startHour', 'startMinute', 'endHour', 'endMinute', 'daysOfWeek', 'strictMode', 'enabled', 'targetCategories', 'updatedAt'])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(scheduleId);
+    }
+
+    match /users/{userId}/sessions/{sessionId} {
+      allow get: if isOwner(userId) && isValidId(sessionId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'label', 'plannedMinutes', 'actualMinutes', 'strictMode', 'status', 'blockedAppsCount', 'interventionsCount', 'startedAtMs', 'endedAtMs', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'label', 'plannedMinutes', 'actualMinutes', 'strictMode', 'status', 'blockedAppsCount', 'interventionsCount', 'startedAtMs', 'endedAtMs', 'createdAt', 'updatedAt']) &&
+                       isValidFocusSession(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(sessionId) &&
+                       isValidFocusSession(incoming()) &&
+                       existing().status == 'ACTIVE' &&
+                       incoming().userId == existing().userId &&
+                       incoming().startedAtMs == existing().startedAtMs &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (incoming().status == 'ACTIVE' && incoming().diff(existing()).affectedKeys().hasOnly(['interventionsCount', 'actualMinutes', 'updatedAt'])) ||
+                         (incoming().status in ['COMPLETED', 'CANCELLED'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'actualMinutes', 'interventionsCount', 'endedAtMs', 'updatedAt']))
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(sessionId);
+    }
+
+    match /users/{userId}/preferences/{prefId} {
+      allow get: if isOwner(userId) && isValidId(prefId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(prefId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'defaultDurationMinutes', 'defaultStrictMode', 'cooldownSeconds', 'dailyScreenGoalMinutes', 'shieldMessage', 'voiceBriefingEnabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'defaultDurationMinutes', 'defaultStrictMode', 'cooldownSeconds', 'dailyScreenGoalMinutes', 'shieldMessage', 'voiceBriefingEnabled', 'createdAt', 'updatedAt']) &&
+                       isValidPreferences(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(prefId) &&
+                       isValidPreferences(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['defaultDurationMinutes', 'defaultStrictMode', 'cooldownSeconds', 'dailyScreenGoalMinutes', 'shieldMessage', 'voiceBriefingEnabled', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(prefId);
+    }
+  }
+}
